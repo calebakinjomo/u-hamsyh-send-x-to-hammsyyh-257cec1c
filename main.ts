@@ -37,10 +37,23 @@ if (typeof parsed !== 'object' || parsed === null || typeof (parsed as { url?: u
 }
 const postUrl = (parsed as { url: string }).url;
 
+const PLACEHOLDER_URL = 'https://x.com/<handle>/status/<id>';
+
+// An X status address: https://x.com/<handle>/status/<digits> (also
+// twitter.com, mobile.x.com, www.x.com, and /i/web/status/<digits>).
+function isXStatusUrl(url: string): boolean {
+  return /^https:\/\/(?:x\.com|twitter\.com|mobile\.x\.com|www\.x\.com)\/[^/\s]+\/status\/\d+(?:[/?#].*)?$/.test(url)
+    || /^https:\/\/(?:x\.com|twitter\.com)\/i\/web\/status\/\d+(?:[/?#].*)?$/.test(url);
+}
+
 // Warn (do not fail) while POST.json still holds the starter placeholder:
 // the entry is not submittable until the real post URL is filled in.
-if (postUrl === 'https://x.com/<handle>/status/<id>') {
+if (postUrl === PLACEHOLDER_URL) {
   console.warn('WARNING: POST.json still holds the placeholder URL — replace it with the real post URL before submitting.');
+} else if (!isXStatusUrl(postUrl)) {
+  // Warn (do not fail) when a non-placeholder URL does not look like an X
+  // status address, so a mistyped real URL is caught before submitting.
+  console.warn(`WARNING: POST.json URL does not look like an X status URL: ${postUrl} — check it before submitting.`);
 }
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
